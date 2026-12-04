@@ -1,10 +1,12 @@
 import os
 import time
+import secrets
 import logging
 from functools import wraps
 from flask import Flask, request, jsonify, session, send_file, abort, render_template, redirect, url_for
 from werkzeug.utils import secure_filename
 from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.exceptions import HTTPException
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -12,6 +14,7 @@ load_dotenv()
 from services.database_service import DatabaseService
 from services.email_service import EmailService   
 from routes.analytics_routes import analytics_blueprint
+from utils.image_validator import validate_image_file
 
 from agents.intent_agent import IntentAgent
 from agents.pest_agent import PestDetectionAgent
@@ -25,7 +28,18 @@ logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(level
 logger = logging.getLogger(__name__)
 
 app = Flask(__name__)
-app.secret_key = os.getenv("FLASK_SECRET_KEY", "agrisense_super_secret_key_2026")
+_configured_secret = os.getenv("FLASK_SECRET_KEY")
+if _configured_secret:
+    app.secret_key = _configured_secret
+else:
+    # Random per-process key: sessions are unforgeable, but they reset on restart.
+    app.secret_key = secrets.token_hex(32)
+    logger.warning(
+        "FLASK_SECRET_KEY is not set — using a random per-process key. "
+        "Sessions will reset on every restart; set FLASK_SECRET_KEY in .env for stable sessions."
+    )
+# Server-side upload cap (10 MB) — matches the limit advertised in the UI (approved fix item 5).
+app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
 
 app.register_blueprint(analytics_blueprint)
 
@@ -36,6 +50,19 @@ os.makedirs(PDF_OUTPUT_DIR, exist_ok=True)
 
 db_service = DatabaseService()
 email_service = EmailService()
+
+# Agent availability flag: a failed init must surface as a clear 503 at request
+# time instead of a NameError (approved fix item 1).
+AGENTS_READY = False
+INIT_ERROR = None
+intent_agent = None
+pest_agent = None
+rag_agent = None
+weather_agent = None
+market_agent = None
+orchestrator_agent = None
+chatbot_service = None
+
 logger.info("Initializing AgriSense Agents (This may take a moment for ML models)...")
 try:
     intent_agent = IntentAgent()
@@ -51,9 +78,15 @@ try:
         market_agent=market_agent
     )
     chatbot_service = ChatbotService()
+    AGENTS_READY = True
     logger.info("All agents initialized successfully.")
 except Exception as e:
-    logger.error(f"Error initializing agents: {str(e)}")
+    INIT_ERROR = str(e)
+    logger.error(f"Error initializing agents: {str(e)}", exc_info=True)
+    logger.error(
+        "AgriSense agents failed to initialize — /api/analyze and /api/chat will "
+        "return 503 until startup succeeds (check GROQ_API_KEY and model files)."
+    )
 
 def login_required(f):
     @wraps(f)
@@ -153,8 +186,17 @@ def admin_dashboard():
 def analyze_endpoint():
     """Main endpoint for processing farmer queries and crop images."""
     try:
+        if not AGENTS_READY or orchestrator_agent is None:
+            return jsonify({
+                "error": "AgriSense AI agents are not available (startup failed). "
+                         "Check server logs for details.",
+                "detail": INIT_ERROR,
+            }), 503
+
         query = request.form.get("query", "")
-        crop = request.form.get("crop", "Unknown")
+        # Crop is optional: when blank the AI-detected crop from the image is used
+        # (approved AI-detected crop workflow).
+        crop = request.form.get("crop", "")
         
         location = request.form.get("location", session.get("location", "Unknown"))
         user_email = request.form.get("email", session.get("email", ""))
@@ -172,8 +214,24 @@ def analyze_endpoint():
         image_path = os.path.join(UPLOAD_FOLDER, filename)
         file.save(image_path)
         
-        intent_result = intent_agent.process(query)
-        active_agents = intent_result.get("activate_agents", ["pest", "rag", "weather", "market", "orchestrator"])
+        # Server-side validation: size, integrity and format (approved fix item 5).
+        is_valid, validation_msg = validate_image_file(image_path, max_size_mb=10)
+        if not is_valid:
+            try:
+                os.remove(image_path)
+            except OSError:
+                pass
+            return jsonify({"error": validation_msg}), 400
+        
+        # With an image present the orchestrator runs the full diagnostic pipeline
+        # (force_full_diagnostic), so IntentAgent routing would be overridden anyway —
+        # skip the wasted LLM round-trip (approved fix item 10).
+        intent_result = {
+            "intent": "pest_disease",
+            "activate_agents": ["pest", "rag", "weather", "market", "orchestrator"],
+            "source": "image_pipeline",
+        }
+        active_agents = intent_result["activate_agents"]
         
         final_plan = orchestrator_agent.process(
             query=query,
@@ -193,6 +251,9 @@ def analyze_endpoint():
         
         return jsonify(final_plan), 200
 
+    except HTTPException:
+        # Let Flask error handlers deal with HTTP errors (e.g. 413 upload cap).
+        raise
     except Exception as e:
         logger.error(f"Analysis Error: {str(e)}", exc_info=True)
         return jsonify({"error": f"Internal server error: {str(e)}"}), 500
@@ -202,6 +263,12 @@ def analyze_endpoint():
 def chat_endpoint():
     """Handles context-aware chatbot messages."""
     try:
+        if not AGENTS_READY or chatbot_service is None:
+            return jsonify({
+                "reply": "The AgriSense AI assistant is not available right now "
+                         "(startup failed). Please try again later."
+            }), 503
+
         data = request.get_json()
         user_message = data.get("message", "").strip()
         
@@ -232,9 +299,18 @@ def chat_endpoint():
         return jsonify({"reply": "An internal server error occurred while connecting to the AI."}), 500
 
 @app.route('/report/download/<session_id>', methods=['GET'])
+@login_required
 def download_report(session_id):
-    """Serves the generated PDF report."""
+    """Serves the generated PDF report to its owner only (approved fix item 6)."""
     safe_session_id = os.path.basename(session_id)
+    
+    # Ownership check: the session row must belong to the logged-in user.
+    session_row = db_service.get_session_by_id(safe_session_id)
+    if not session_row:
+        abort(404, description="Report not found or has expired.")
+    if int(session_row["user_id"]) != int(session["user_id"]):
+        abort(403, description="You do not have access to this report.")
+    
     file_name = f"agrisense_report_{safe_session_id}.pdf"
     file_path = os.path.join(PDF_OUTPUT_DIR, file_name)
     
@@ -249,6 +325,13 @@ def download_report(session_id):
         return abort(404, description="Report not found or has expired.")
 
 
+@app.errorhandler(413)
+def handle_upload_too_large(_error):
+    """JSON 413 for uploads exceeding MAX_CONTENT_LENGTH (approved fix item 5)."""
+    return jsonify({"error": "Uploaded file is too large. Maximum allowed size is 10 MB."}), 413
+
+
 if __name__ == '__main__':
     # Use gunicorn in production. This is for local dev.
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    # FLASK_DEBUG=1 enables the Werkzeug debugger — never enable it in production.
+    app.run(debug=os.getenv("FLASK_DEBUG", "0") == "1", host='0.0.0.0', port=5000)

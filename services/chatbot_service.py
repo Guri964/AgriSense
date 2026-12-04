@@ -26,6 +26,15 @@ class ChatbotService:
         weather_risk = session_context.get("weather_risk_score", "N/A")
         market_decision = session_context.get("economic_decision", "N/A")
         clinical_advisory = session_context.get("clinical_advisory_paragraph", "No clinical advisory available.")
+        # Crop + provenance (approved AI-detected crop workflow)
+        crop = session_context.get("crop") or "Unknown"
+        _source_labels = {
+            "ai_detected": "AI-detected",
+            "farmer_corrected": "farmer-corrected",
+            "farmer_provided": "farmer-provided",
+        }
+        _crop_source = session_context.get("crop_source")
+        crop_label = f"{crop}" + (f" ({_source_labels[_crop_source]})" if _crop_source in _source_labels else "")
         
         # Format the 5-point plan safely
         action_plan_raw = session_context.get("final_farmer_action_plan", [])
@@ -38,6 +47,7 @@ class ChatbotService:
         
         CURRENT SESSION CONTEXT:
         - Detected Disease: {disease} ({confidence:.1f}% confidence)
+        - Crop: {crop_label}
         - Weather Risk Score: {weather_risk}/10
         - Economic Recommendation: {market_decision}
         - Clinical Advisory: {clinical_advisory}

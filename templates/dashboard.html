@@ -96,8 +96,8 @@
 </div>
 <div class="grid grid-cols-2 gap-4">
 <div>
-<label class="block text-sm font-semibold text-foreground mb-1" for="agri-crop">Crop Type <span class="text-danger">*</span></label>
-<input autocomplete="off" class="w-full bg-background border border-border rounded-lg px-4 py-2 text-sm focus:bg-surface focus:ring-2 focus:ring-primary outline-none" id="agri-crop" name="crop" placeholder="E.g., Tomato, Wheat" required="" type="text"/>
+<label class="block text-sm font-semibold text-foreground mb-1" for="agri-crop">Crop Type <span class="text-muted-foreground font-normal">(Optional — AI detects it from your photo)</span></label>
+<input autocomplete="off" class="w-full bg-background border border-border rounded-lg px-4 py-2 text-sm focus:bg-surface focus:ring-2 focus:ring-primary outline-none" id="agri-crop" name="crop" placeholder="Leave blank for AI detection, or type to correct it" type="text"/>
 </div>
 <div>
 <label class="block text-sm font-semibold text-foreground mb-1" for="agri-email">Alert Email <span class="text-danger">*</span></label>
@@ -156,6 +156,7 @@
 <p class="text-sm text-muted-foreground mb-1">Detected Pathology</p>
 <h3 class="font-bold text-foreground text-lg truncate" id="res-disease" title="Disease Name">Unknown</h3>
 <p class="text-xs text-muted-foreground mt-1">Confidence: <span class="font-semibold text-foreground" id="res-confidence">0%</span></p>
+<p class="text-xs text-muted-foreground mt-1 truncate" id="res-crop-line" hidden>Crop: <span class="font-semibold text-foreground" id="res-crop">—</span> <span id="res-crop-badge" hidden></span></p>
 </div>
 <!-- Risk -->
 <div class="bg-surface p-4 rounded-lg border border-border shadow-sm flex flex-col justify-center result-block">
@@ -407,6 +408,30 @@
                 // 1. Populate KPI Cards
                 document.getElementById('res-disease').textContent = data.detected_disease.replace(/_/g, ' ');
                 document.getElementById('res-confidence').textContent = (data.confidence_score * 100).toFixed(1) + '%';
+
+                // AI-detected crop + source badge (approved crop workflow)
+                const cropLine = document.getElementById('res-crop-line');
+                const cropBadge = document.getElementById('res-crop-badge');
+                if (data.crop_required) {
+                    document.getElementById('res-crop').textContent = 'not detected — please enter the crop manually';
+                    cropBadge.hidden = true;
+                    cropLine.hidden = false;
+                } else if (data.crop) {
+                    document.getElementById('res-crop').textContent = data.crop;
+                    const badgeBase = 'inline-flex px-1.5 py-0.5 rounded text-[10px] font-semibold';
+                    if (data.crop_source === 'ai_detected') {
+                        cropBadge.textContent = 'AI-detected';
+                        cropBadge.className = badgeBase + ' bg-sage text-primary';
+                    } else if (data.crop_source === 'farmer_corrected') {
+                        cropBadge.textContent = 'Farmer-corrected';
+                        cropBadge.className = badgeBase + ' bg-warning-soft text-warning';
+                    } else {
+                        cropBadge.textContent = 'Farmer-provided';
+                        cropBadge.className = badgeBase + ' bg-info-soft text-info';
+                    }
+                    cropBadge.hidden = false;
+                    cropLine.hidden = false;
+                }
                 
                 // Risk Badge Styling
                 const riskBadge = document.getElementById('res-risk');

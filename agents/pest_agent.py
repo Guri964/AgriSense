@@ -14,6 +14,45 @@ from ml.gradcam import GradCAM, apply_heatmap
 
 logger = logging.getLogger(__name__)
 
+# Crop derivation for the AI-detected crop workflow (approved feature).
+# Maps known class-name prefixes from models/classes.json to display crops.
+# NOTE: this only *interprets* label strings — the model and class mapping
+# are untouched.
+CROP_PREFIX_MAP = {
+    "Pepper__bell": "Pepper (Bell)",
+    "Potato": "Potato",
+    "Tomato": "Tomato",
+}
+
+
+def derive_crop(disease_class):
+    """Derive the crop from a disease-class label produced by the 15-class model.
+
+    Returns (crop, supported):
+      * ("Tomato", True)       for e.g. "Tomato_Late_blight"
+      * ("Potato", True)       for e.g. "Potato___Early_blight"
+      * ("Pepper (Bell)", True) for e.g. "Pepper__bell___Bacterial_spot"
+      * (None, False)          when the label carries no usable crop information
+        (e.g. "Unknown_Disease") — callers then fall back to manual crop entry.
+    Generic fallback: any "<Crop>___<Disease>" style label derives its head.
+    """
+    if not disease_class or not isinstance(disease_class, str):
+        return None, False
+    label = disease_class.strip()
+    if not label or label == "Unknown_Disease":
+        return None, False
+    for prefix, crop in CROP_PREFIX_MAP.items():
+        if label.startswith(prefix):
+            rest = label[len(prefix):]
+            # Require a separator boundary ("Tomato_..." / "Potato___...").
+            if not rest or rest[0] == "_":
+                return crop, True
+    if "___" in label:
+        head, _sep, tail = label.partition("___")
+        if head and tail and " " not in head:
+            return head, True
+    return None, False
+
 class PestDetectionAgent:
     """
     Agent 2 — Pest & Disease Detection Agent
@@ -202,6 +241,9 @@ class PestDetectionAgent:
                 (time.time() - start_time) * 1000
             )
 
+            # AI-detected crop workflow: derive the crop from the predicted class.
+            detected_crop, crop_supported = derive_crop(disease_name)
+
             return {
                 "agent": "pest_agent",
                 "disease_class": disease_name,
@@ -209,6 +251,8 @@ class PestDetectionAgent:
                 "risk_level": risk_level,
                 "recommended_action": action,
                 "heatmap_path": out_heatmap_path,
+                "crop_detected": detected_crop,
+                "crop_supported": crop_supported,
                 "latency_ms": latency_ms
             }
 
@@ -221,6 +265,8 @@ class PestDetectionAgent:
                 "confidence_score": 0.0,
                 "risk_level": "Unknown",
                 "recommended_action": "Unable to analyze image.",
+                "crop_detected": None,
+                "crop_supported": False,
                 "error": str(e),
                 "latency_ms": int((time.time() - start_time) * 1000)
             }

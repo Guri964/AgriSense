@@ -6,6 +6,10 @@ import pandas as pd
 from datetime import datetime
 from apscheduler.schedulers.blocking import BlockingScheduler
 import pytz
+from dotenv import load_dotenv
+
+# Load DATA_GOV_IN_API_KEY from the project .env file (never hardcode keys).
+load_dotenv()
 
 # Configure Logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
@@ -24,7 +28,14 @@ class MandiPricePipeline:
         
         os.makedirs(os.path.dirname(self.output_csv), exist_ok=True)
         
-        self.api_key = os.getenv("DATA_GOV_IN_API_KEY", "579b464db66ec23bdd0000019a36fc6512884004477969204a7c00fd") 
+        # API key must come from the environment / .env file only.
+        # (A key was previously hardcoded here as a fallback — approved fix item 4.)
+        self.api_key = os.getenv("DATA_GOV_IN_API_KEY", "")
+        if not self.api_key:
+            raise ValueError(
+                "DATA_GOV_IN_API_KEY is not set. Add it to your .env file "
+                "(see how_to_run.txt). API keys must never be hardcoded."
+            )
         self.base_api_url = "https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070"
         
         # Standard browser headers to bypass government API firewall blocks

@@ -126,8 +126,17 @@ def generate_report(session_id: str, final_plan: Dict[str, Any]) -> Dict[str, st
                       f"WTH: {agent_latencies.get('weather_agent', 0)} ms | " \
                       f"MKT: {agent_latencies.get('market_agent', 0)} ms)"
 
+        # Crop with provenance suffix (approved AI-detected crop workflow)
+        crop_value = final_plan.get("crop") or "Unknown"
+        crop_source = final_plan.get("crop_source")
+        crop_suffix = {
+            "ai_detected": " (AI-detected)",
+            "farmer_corrected": " (farmer-corrected)",
+            "farmer_provided": " (farmer-provided)",
+        }.get(crop_source, "")
+
         meta_data = [
-            ["Session ID:", Paragraph(str(session_id), normal_style), "Crop:", Paragraph(sanitize_currency(final_plan.get("crop", "Unknown")), normal_style)],
+            ["Session ID:", Paragraph(str(session_id), normal_style), "Crop:", Paragraph(sanitize_currency(f"{crop_value}{crop_suffix}"), normal_style)],
             ["Location:", Paragraph(sanitize_currency(final_plan.get("location", "Unknown")), normal_style), "Processing:", Paragraph(latency_str, normal_style)]
         ]
         

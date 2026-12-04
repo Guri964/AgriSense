@@ -145,32 +145,6 @@ class DatabaseService:
             cursor.execute("SELECT DATE(created_at) as day, COUNT(*) as count FROM sessions GROUP BY DATE(created_at) ORDER BY day ASC LIMIT 30")
             return {row['day']: row['count'] for row in cursor.fetchall()}
 
-    def get_kpi_metrics(self) -> Dict[str, int]:
-        """Fetches aggregated KPIs for the admin dashboard."""
-        with self._get_connection() as conn:
-            cursor = conn.cursor()
-            metrics = {"total_sessions": 0, "total_reports": 0, "total_emails": 0, "total_agent_executions": 0}
-            
-            cursor.execute("SELECT COUNT(*) as count FROM sessions")
-            metrics["total_sessions"] = cursor.fetchone()['count']
-            
-            cursor.execute("SELECT COUNT(*) as count FROM sessions WHERE pdf_path IS NOT NULL AND pdf_path != ''")
-            metrics["total_reports"] = cursor.fetchone()['count']
-            
-            cursor.execute("SELECT COUNT(*) as count FROM sessions WHERE email_sent = 1")
-            metrics["total_emails"] = cursor.fetchone()['count']
-            
-            cursor.execute("SELECT COUNT(*) as count FROM agent_logs")
-            metrics["total_agent_executions"] = cursor.fetchone()['count']
-            
-            return 
-# ... existing code ...
-    def get_query_volume_by_day(self) -> Dict[str, int]:
-        with self._get_connection() as conn:
-            cursor = conn.cursor()
-            cursor.execute("SELECT DATE(created_at) as day, COUNT(*) as count FROM sessions GROUP BY DATE(created_at) ORDER BY day ASC LIMIT 30")
-            return {row['day']: row['count'] for row in cursor.fetchall()}
-
     def get_user_sessions(self, user_id: int) -> list:
         """Fetches and parses all diagnostic sessions for a specific user."""
         import json

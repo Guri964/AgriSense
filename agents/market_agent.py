@@ -13,6 +13,10 @@ from utils.json_parser import extract_json_from_text
 
 logger = logging.getLogger(__name__)
 
+# CSV commodity aliases for AI-derived crop names (approved crop workflow):
+# the model's "Pepper (Bell)" maps to the Agmarknet commodity "Capsicum".
+_COMMODITY_ALIASES = {"pepper (bell)": "capsicum"}
+
 class MarketAgent:
     """
     Agent 5 — Market Price & Economic Advisory Agent
@@ -44,7 +48,12 @@ class MarketAgent:
         Looks up the current wholesale price from the static Agmarknet CSV.
         Prioritizes: 1. District Match -> 2. State Match -> 3. True National Average.
         """
-        crop_type = crop_type.lower()
+        crop_type = (crop_type or "").strip().lower()
+        if not crop_type:
+            # Never fuzzy-match an empty crop against arbitrary rows
+            # (would silently return the first matching district's price).
+            return {"price_per_quintal": 0, "market": "Crop not specified", "found": False}
+        crop_type = _COMMODITY_ALIASES.get(crop_type, crop_type)
         
         # Parse query, e.g. "New Delhi, Delhi" -> ["new", "delhi", "delhi"]
         query_parts = [p.strip().lower() for p in re.split(r'[, \-]+', str(state_district)) if len(p.strip()) > 2]

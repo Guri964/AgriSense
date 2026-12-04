@@ -1,5 +1,6 @@
 import json
-from flask import Blueprint, jsonify
+from functools import wraps
+from flask import Blueprint, jsonify, session
 from services.database_service import DatabaseService
 import logging
 
@@ -8,7 +9,18 @@ analytics_blueprint = Blueprint('analytics', __name__)
 
 db = DatabaseService()
 
+def api_login_required(f):
+    """401 JSON guard for the analytics API (approved fix item 6).
+    Defined locally to avoid a circular import with main.py."""
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if not session.get("user_id"):
+            return jsonify({"error": "Authentication required."}), 401
+        return f(*args, **kwargs)
+    return decorated_function
+
 @analytics_blueprint.route('/api/analytics/stats', methods=['GET'])
+@api_login_required
 def get_dashboard_stats():
     """
     Supplies the frontend Chart.js dashboards with aggregated platform metrics

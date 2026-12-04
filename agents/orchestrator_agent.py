@@ -11,6 +11,9 @@ from utils.json_parser import extract_json_from_text
 
 logger = logging.getLogger(__name__)
 
+# Overall risk ladder used by _calculate_overall_risk / _apply_weather_modifier
+RISK_LEVEL_ORDER = ["Low", "Moderate", "High", "Critical"]
+
 class OrchestratorAgent:
     """
     Agent 6 — Central Orchestrator & Synthesis Agent
@@ -38,6 +41,47 @@ class OrchestratorAgent:
         elif confidence >= 0.45:
             return "Moderate"
         return "Low"
+
+    def _resolve_crop(self, farmer_crop, detected_crop, crop_supported):
+        """Resolve the final crop and how it was obtained (approved AI-detected
+        crop workflow). Returns (resolved_crop, crop_source, crop_required)."""
+        farmer = (farmer_crop or "").strip()
+        # "Unknown" was the old required-field sentinel — treat it as blank.
+        if farmer.lower() == "unknown":
+            farmer = ""
+        if detected_crop and crop_supported:
+            if farmer and farmer.lower() != detected_crop.lower():
+                # The farmer explicitly corrected the AI detection.
+                return farmer, "farmer_corrected", False
+            return detected_crop, "ai_detected", False
+        if farmer:
+            return farmer, "farmer_provided", False
+        # Neither the AI nor the farmer supplied a crop -> ask for manual entry.
+        return "", None, True
+
+    def _apply_weather_modifier(self, risk_level: str, modifier: str) -> str:
+        """Escalate/demote the CNN-derived overall risk with the Weather agent's
+        verdict (approved fix item 9): one step per direction, bounded by the ladder.
+        This also drives the email alert, which only fires on Critical/High."""
+        if not isinstance(modifier, str):
+            return risk_level
+        direction = modifier.strip().lower()
+        if direction not in ("upgrade", "downgrade"):
+            return risk_level
+        try:
+            index = RISK_LEVEL_ORDER.index(risk_level)
+        except ValueError:
+            return risk_level
+        delta = 1 if direction == "upgrade" else -1
+        new_level = RISK_LEVEL_ORDER[
+            max(0, min(len(RISK_LEVEL_ORDER) - 1, index + delta))
+        ]
+        if new_level != risk_level:
+            logger.info(
+                f"Weather modifier {modifier!r} adjusted overall risk: "
+                f"{risk_level} -> {new_level}"
+            )
+        return new_level
 
     def _execute_agent_safe(self, agent_name: str, agent_instance, method_name: str, *args) -> Dict[str, Any]:
         start_time = time.time()
@@ -74,16 +118,26 @@ class OrchestratorAgent:
 
         disease_class = "Unknown_Disease"
         confidence = 0.0
+        detected_crop = None
+        crop_supported = False
         
         if self.agents.get("pest") and image_path:
             try:
                 pest_res = self.agents["pest"].process(image_path)
                 disease_class = pest_res.get("disease_class", "Unknown_Disease")
                 confidence = float(pest_res.get("confidence_score", 0.0))
+                detected_crop = pest_res.get("crop_detected")
+                crop_supported = bool(pest_res.get("crop_supported", False))
                 shared_results["detection"] = pest_res
                 agent_latencies["pest_agent"] = pest_res.get("latency_ms", 0)
             except Exception as e:
                 logger.error(f"PestDetection failed: {e}")
+
+        # AI-detected crop workflow: resolve the crop BEFORE Market/RAG run so
+        # every downstream agent sees the same value.
+        resolved_crop, crop_source, crop_required = self._resolve_crop(
+            crop, detected_crop, crop_supported
+        )
 
         overall_risk_level = self._calculate_overall_risk(disease_class, confidence)
 
@@ -94,9 +148,9 @@ class OrchestratorAgent:
             if has_weather and self.agents.get("weather"):
                 futures_map["weather"] = executor.submit(self._execute_agent_safe, "WEATHER", self.agents["weather"], "process", lat, lon, disease_class)
             if has_market and self.agents.get("market"):
-                futures_map["market"] = executor.submit(self._execute_agent_safe, "MARKET", self.agents["market"], "process", crop, disease_class, location)
+                futures_map["market"] = executor.submit(self._execute_agent_safe, "MARKET", self.agents["market"], "process", resolved_crop, disease_class, location)
             if has_rag and self.agents.get("rag"):
-                futures_map["rag"] = executor.submit(self._execute_agent_safe, "RAG", self.agents["rag"], "process", crop, disease_class)
+                futures_map["rag"] = executor.submit(self._execute_agent_safe, "RAG", self.agents["rag"], "process", resolved_crop, disease_class)
 
             for agent_key, future in futures_map.items():
                 try:
@@ -110,9 +164,22 @@ class OrchestratorAgent:
         finally:
             executor.shutdown(wait=False, cancel_futures=True)
 
+        # The Weather verdict must influence the overall risk (approved fix item 9):
+        # e.g. a Moderate detection under highly conducive conditions escalates to
+        # High, which also gates the email alert. Healthy crops are exempt.
+        weather_result = shared_results.get("weather") or {}
+        weather_modifier = (
+            weather_result.get("risk_modifier", "") if isinstance(weather_result, dict) else ""
+        )
+        if "healthy" not in disease_class.lower():
+            overall_risk_level = self._apply_weather_modifier(overall_risk_level, weather_modifier)
+
         final_plan = self._synthesize_final_plan(query, disease_class, confidence, overall_risk_level, shared_results)
         
-        final_plan["crop"] = crop
+        final_plan["crop"] = resolved_crop
+        final_plan["crop_detected"] = detected_crop
+        final_plan["crop_source"] = crop_source
+        final_plan["crop_required"] = crop_required
         final_plan["location"] = location
         final_plan["agent_latencies"] = agent_latencies
         final_plan["total_latency_ms"] = int((time.time() - workflow_start) * 1000)
@@ -131,7 +198,7 @@ class OrchestratorAgent:
         try:
             db_session_id = self.db_service.create_session(
                 user_id=user_id,
-                crop_type=crop,
+                crop_type=resolved_crop,
                 image_path=image_path,
                 disease_result=json.dumps(shared_results.get("detection", {})),
                 weather_risk=json.dumps(shared_results.get("weather", {})),
@@ -142,7 +209,7 @@ class OrchestratorAgent:
             for agent_name, res in shared_results.items():
                 if res and not "error" in res:
                     self.db_service.log_agent_execution(
-                        db_session_id, agent_name, f"Processed {crop}", json.dumps(res), agent_latencies.get(f"{agent_name}_agent", 0)
+                        db_session_id, agent_name, f"Processed {resolved_crop or 'crop unresolved'}", json.dumps(res), agent_latencies.get(f"{agent_name}_agent", 0)
                     )
         except Exception as e:
             logger.error(f"Database persistence failed: {e}")
@@ -236,7 +303,10 @@ class OrchestratorAgent:
         """
         
         try:
-            raw_response = self.groq_client.generate_json(system_prompt, user_prompt, max_tokens=1000)
+            # 3000 token budget: gpt-oss reasoning tokens are drawn from the same
+            # budget, and at 1000 the JSON answer was truncated before Groq's
+            # validator saw it (HTTP 400 json_validate_failed — approved fix item 2).
+            raw_response = self.groq_client.generate_json(system_prompt, user_prompt, max_tokens=3000)
             clean_json_str = extract_json_from_text(raw_response)
             return json.loads(clean_json_str)
         except Exception as e:
