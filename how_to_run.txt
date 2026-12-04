@@ -1,0 +1,10 @@
+change the Api key of GROQ, open weather, data_gov in .env
+for email alerts change the smtp email and SMTP_PASSWORD
+then create and activate the env
+then pip install -r requirements.txt
+if there is any error then do this manually with same version, might be 
+conflict of numpy and open cv then remove it and then do at the end only.
+once all done 
+run it 
+python main.py 
+Done 

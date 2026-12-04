@@ -1,0 +1,44 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Local databases
+*.db
+*.sqlite3
+chroma_db/
+knowledge_base/chroma_db/
+
+# Generated files
+reports/generated_pdfs/
+logs/
+*.log
+
+# Temporary files
+temp/
+tmp/
+temp.py
+
+# OS
+.DS_Store
+Thumbs.db
+knowledge_base/chroma_db/
+chroma_db/
+*.db
+*.sqlite3
+# Runtime uploaded images and generated heatmaps
+static/uploads/*
+!static/uploads/.gitkeep
+# Runtime uploads
+static/uploads/*
+!static/uploads/.gitkeep
+
+test_leaf_heatmap.jpg

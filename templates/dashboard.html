@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>AgriSense AI - Diagnostic Portal</title>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com"></script>
+<!-- Phosphor Icons -->
+<script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+{% include 'components/agrisense_head.html' %}<meta content="Diagnose crop images and receive your agricultural action plan." name="description"/><meta content="AgriSense AI - Diagnostic Portal" property="og:title"/><meta content="Diagnose crop images and receive your agricultural action plan." property="og:description"/><meta content="website" property="og:type"/><meta content="summary_large_image" name="twitter:card"/></head>
+<body class="bg-background text-foreground h-screen flex overflow-hidden relative agri-app"><a class="skip-link" href="#agri-main">Skip to content</a>
+<!-- Mobile Sidebar Backdrop -->
+<div class="fixed inset-0 bg-foreground/50 z-40 hidden md:hidden opacity-0" id="mobile-sidebar-backdrop"></div>
+<!-- Sidebar -->
+<aside aria-label="Main navigation" class="fixed md:static inset-y-0 left-0 w-64 bg-surface border-r border-border flex flex-col z-50 transform -translate-x-full md:translate-x-0 agri-sidebar" id="sidebar">
+<div class="h-16 flex items-center justify-between px-6 border-b border-border shrink-0">
+<div class="flex items-center">
+<i class="ph-fill ph-leaf text-primary text-2xl mr-2"></i>
+<h1 class="text-xl font-bold text-foreground tracking-normal">AgriSense<span class="text-primary">AI</span></h1>
+</div>
+<button aria-label="Close navigation" class="md:hidden text-muted-foreground hover:text-foreground" id="close-sidebar">
+<i class="ph ph-x text-xl"></i>
+</button>
+</div>
+<nav class="flex-1 p-4 space-y-1 overflow-y-auto">
+<a class="flex items-center gap-3 px-3 py-2.5 bg-sage text-primary rounded-lg font-medium transition-colors" href="/">
+<i class="ph ph-scan text-xl"></i> Diagnostic Portal
+            </a>
+<a class="flex items-center gap-3 px-3 py-2.5 text-muted-foreground hover:bg-background hover:text-foreground rounded-lg font-medium transition-colors" href="/admin">
+<i class="ph ph-squares-four text-xl"></i> Analytics Dashboard
+            </a>
+<a class="flex items-center gap-3 px-3 py-2.5 text-muted-foreground hover:bg-background hover:text-foreground rounded-lg font-medium transition-colors" href="/history">
+<i class="ph ph-folder text-xl"></i> Session History
+            </a>
+</nav>
+</aside>
+<!-- Main Content -->
+<div class="flex-1 flex flex-col h-full overflow-hidden relative w-full">
+<!-- Header -->
+<header class="h-16 bg-surface border-b border-border flex items-center justify-between px-4 sm:px-6 z-10 shrink-0 agri-topbar">
+<div class="flex items-center gap-4">
+<button aria-label="Open navigation" class="md:hidden text-muted-foreground hover:text-foreground" id="open-sidebar">
+<i class="ph ph-list text-2xl"></i>
+</button>
+<h2 class="text-lg font-semibold text-foreground">Crop Diagnostics</h2>
+</div>
+<div class="flex items-center gap-4">
+<span class="text-sm font-medium text-muted-foreground hidden sm:block">{{ user.username if user else 'Farmer' }}</span>
+<div class="w-8 h-8 rounded-full bg-sage flex items-center justify-center text-primary font-bold border border-primary">
+                    {{ user.username[0]|upper if user else 'F' }}
+                </div>
+<a class="text-muted-foreground hover:text-danger transition-colors ml-2" href="/logout" title="Logout">
+<i class="ph ph-sign-out text-xl"></i>
+</a>
+</div>
+</header>
+<!-- Scrollable Area -->
+<main class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 agri-main" id="agri-main">
+<div class="max-w-5xl mx-auto space-y-6"><div class="page-intro"><div><h1>Give your crops a closer look.</h1><p>A leaf photo. A little context. A clearer next step for your farm.</p></div><span aria-hidden="true" class="intro-symbol"><i class="ph ph-plant"></i></span></div>
+<!-- Input Form Section -->
+<div class="assessment-workspace">
+<div class="assessment-heading">
+<h2 class="text-primary-foreground text-lg font-semibold">New Disease Assessment</h2>
+<p class="text-sage text-sm">Upload a leaf image and provide context for AI multi-agent analysis.</p>
+</div>
+<form class="p-6 assessment-form" id="analyze-form">
+<div class="assessment-grid">
+<!-- Left: Image Upload -->
+<div class="flex flex-col space-y-2 upload-column"><h3>Start with a leaf photo</h3><p class="section-note">Choose a clear image of the affected crop.</p>
+<label class="text-sm font-semibold text-foreground" for="image-input">Crop Image <span class="text-danger">*</span></label>
+<div class="upload-area flex-1 border-2 border-dashed border-border rounded-lg bg-background flex flex-col items-center justify-center p-6 text-center transition-colors cursor-pointer hover:bg-muted relative overflow-hidden min-h-[250px] agri-dropzone" id="drop-zone">
+<input accept="image/*" autocomplete="off" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" id="image-input" name="image" required="" type="file"/>
+<!-- Default State -->
+<div class="flex flex-col items-center" id="upload-prompt">
+<div class="w-16 h-16 bg-surface rounded-full shadow-sm flex items-center justify-center mb-4 text-primary">
+<i class="ph ph-upload-simple text-3xl"></i>
+</div>
+<p class="text-sm font-medium text-foreground">Click or drag image to upload</p>
+<p class="text-xs text-muted-foreground mt-1">PNG, JPG up to 10MB</p>
+</div>
+<!-- Preview State -->
+<img alt="Uploaded crop image preview" class="hidden absolute inset-0 w-full h-full object-contain bg-foreground/5 z-0" id="image-preview" src="#"/>
+<button aria-label="Remove crop image" class="hidden absolute top-2 right-2 bg-danger text-primary-foreground rounded-full p-1.5 shadow-md z-20 hover:bg-danger" id="remove-image" type="button">
+<i class="ph ph-x text-sm"></i>
+</button>
+</div>
+</div>
+<!-- Right: Form Data -->
+<div class="space-y-4 context-column"><h3>Tell us about your crop</h3>
+<div>
+<label class="block text-sm font-semibold text-foreground mb-1" for="agri-query">Farmer Query <span class="text-muted-foreground font-normal">(Optional)</span></label>
+<textarea autocomplete="off" class="w-full bg-background border border-border rounded-lg px-4 py-2 text-sm focus:bg-surface focus:ring-2 focus:ring-primary focus:border-primary outline-none transition-colors" id="agri-query" name="query" placeholder="E.g., My tomato leaves have dark spots and are wilting rapidly..." rows="2"></textarea>
+</div>
+<div class="grid grid-cols-2 gap-4">
+<div>
+<label class="block text-sm font-semibold text-foreground mb-1" for="agri-crop">Crop Type <span class="text-danger">*</span></label>
+<input autocomplete="off" class="w-full bg-background border border-border rounded-lg px-4 py-2 text-sm focus:bg-surface focus:ring-2 focus:ring-primary outline-none" id="agri-crop" name="crop" placeholder="E.g., Tomato, Wheat" required="" type="text"/>
+</div>
+<div>
+<label class="block text-sm font-semibold text-foreground mb-1" for="agri-email">Alert Email <span class="text-danger">*</span></label>
+<input autocapitalize="none" autocomplete="email" class="w-full bg-background border border-border rounded-lg px-4 py-2 text-sm focus:bg-surface focus:ring-2 focus:ring-primary outline-none" id="agri-email" name="email" required="" spellcheck="false" type="email" value="{{ user.email if user else 'farmer@example.com' }}"/>
+</div>
+</div>
+<div>
+<label class="block text-sm font-semibold text-foreground mb-1" for="location-input">Location <span class="text-danger">*</span></label>
+<div class="flex gap-2">
+<!-- Default location to user profile if available -->
+<input autocomplete="off" class="flex-1 bg-background border border-border rounded-lg px-4 py-2 text-sm focus:bg-surface focus:ring-2 focus:ring-primary outline-none" id="location-input" name="location" placeholder="District, State (e.g., Rewari, Haryana)" required="" type="text" value="{{ user.location if user else '' }}"/>
+<button aria-label="Use my location" class="bg-info-soft text-info border border-info-soft px-3 py-2 rounded-lg hover:bg-info-soft transition-colors flex items-center justify-center" id="gps-btn" onclick="getLocation()" title="Auto-detect coordinates" type="button">
+<i class="ph ph-crosshair text-lg"></i>
+</button>
+</div>
+<p aria-live="polite" class="text-xs text-muted-foreground mt-1" id="coord-display">Lat: 28.61, Lon: 77.20 (Defaulted to New Delhi)</p>
+<!-- Hidden coordinate fields for Weather Agent -->
+<input id="lat-input" name="lat" type="hidden" value="28.6139"/>
+<input id="lon-input" name="lon" type="hidden" value="77.2090"/>
+</div>
+</div>
+</div>
+<!-- Submit Button -->
+<div class="assessment-submit">
+<button class="agri-button submit-diagnosis" id="submit-btn" type="submit">
+<i class="ph-bold ph-magic-wand"></i>
+<span id="btn-text">Analyze Crop &amp; Generate Advisory</span>
+<div class="hidden w-5 h-5 border-2 border-surface border-t-transparent rounded-full animate-spin" id="loading-spinner"></div>
+</button>
+</div>
+</form>
+</div>
+<!-- Results Section (Hidden by Default) -->
+<div aria-live="polite" class="hidden space-y-6 pb-20 results-workspace" id="results-section">
+<div class="flex items-center gap-3">
+<h2 class="text-2xl font-bold text-foreground">Diagnostic Results</h2>
+<span class="text-sm text-muted-foreground font-medium bg-border px-2 py-0.5 rounded" id="res-latency">Processed in 0ms</span>
+</div>
+<!-- PDF Download Banner -->
+<div class="hidden bg-info-soft border border-info-soft rounded-lg p-4 flex items-center justify-between shadow-sm" id="pdf-banner">
+<div class="flex items-center gap-3">
+<i class="ph-fill ph-file-pdf text-3xl text-info"></i>
+<div>
+<h4 class="font-semibold text-info">Comprehensive PDF Report Ready</h4>
+<p class="text-sm text-info">Contains high-res GradCAM heatmaps and full environmental analysis.</p>
+</div>
+</div>
+<a class="bg-info hover:bg-info text-primary-foreground px-4 py-2 rounded-lg font-medium shadow-sm transition-colors flex items-center gap-2" href="#" id="pdf-download-btn" rel="noopener noreferrer" target="_blank">
+<i class="ph-bold ph-download-simple"></i> Download
+                        </a>
+</div>
+<!-- KPI Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+<!-- Disease -->
+<div class="bg-surface p-4 rounded-lg border border-border shadow-sm border-l-4 border-l-purple-500 result-block">
+<p class="text-sm text-muted-foreground mb-1">Detected Pathology</p>
+<h3 class="font-bold text-foreground text-lg truncate" id="res-disease" title="Disease Name">Unknown</h3>
+<p class="text-xs text-muted-foreground mt-1">Confidence: <span class="font-semibold text-foreground" id="res-confidence">0%</span></p>
+</div>
+<!-- Risk -->
+<div class="bg-surface p-4 rounded-lg border border-border shadow-sm flex flex-col justify-center result-block">
+<p class="text-sm text-muted-foreground mb-1">Platform Risk Level</p>
+<div class="mt-1">
+<span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold bg-muted text-foreground" id="res-risk">
+                                    Unknown
+                                </span>
+</div>
+</div>
+<!-- Market -->
+<div class="bg-surface p-4 rounded-lg border border-border shadow-sm border-l-4 border-l-green-500 result-block">
+<p class="text-sm text-muted-foreground mb-1">Economic Decision</p>
+<h3 class="font-bold text-foreground" id="res-economic">N/A</h3>
+<p class="text-xs text-muted-foreground mt-1">ROI Multiplier: <span class="font-semibold text-foreground" id="res-roi">0x</span></p>
+</div>
+<!-- Weather Risk -->
+<div class="bg-surface p-4 rounded-lg border border-border shadow-sm border-l-4 border-l-blue-500 result-block">
+<p class="text-sm text-muted-foreground mb-1">Weather Risk</p>
+<h3 class="font-bold text-foreground"><span id="res-weather-score">0</span>/10 (<span id="res-weather-mod">Neutral</span>)</h3>
+</div>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+<!-- Action Plan -->
+<div class="lg:col-span-2 bg-surface rounded-lg border border-border shadow-sm overflow-hidden result-block">
+<div class="bg-background border-b border-border px-5 py-3">
+<h3 class="font-semibold text-foreground flex items-center gap-2">
+<i class="ph-bold ph-list-checks text-primary"></i> 5-Point Farmer Action Plan
+                                </h3>
+</div>
+<div class="p-5">
+<ul class="space-y-4" id="res-action-plan">
+<!-- Populated by JS -->
+</ul>
+</div>
+</div>
+<!-- Advisories -->
+<div class="space-y-6 result-block">
+<!-- Clinical Advisory -->
+<div class="bg-surface rounded-lg border border-border shadow-sm overflow-hidden">
+<div class="bg-background border-b border-border px-5 py-3">
+<h3 class="font-semibold text-foreground flex items-center gap-2">
+<i class="ph-bold ph-stethoscope text-info"></i> Clinical Summary
+                                    </h3>
+</div>
+<div class="p-5 text-sm text-foreground leading-relaxed bg-info-soft/30" id="res-clinical">
+                                    Waiting for analysis...
+                                </div>
+</div>
+<!-- Climate Advisory -->
+<div class="bg-surface rounded-lg border border-border shadow-sm overflow-hidden">
+<div class="bg-background border-b border-border px-5 py-3">
+<h3 class="font-semibold text-foreground flex items-center gap-2">
+<i class="ph-bold ph-cloud-warning text-warning"></i> Climate Warning
+                                    </h3>
+</div>
+<div class="p-5 text-sm text-foreground leading-relaxed" id="res-weather-adv">
+                                    Waiting for analysis...
+                                </div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+<!-- Include Chatbot Widget -->
+    {% include 'chatbot.html' %}
+
+    <script>
+        // --- Mobile Sidebar Toggle Logic ---
+        const sidebar = document.getElementById('sidebar');
+        const backdrop = document.getElementById('mobile-sidebar-backdrop');
+        const openBtn = document.getElementById('open-sidebar');
+        const closeBtn = document.getElementById('close-sidebar');
+
+        function toggleSidebar() {
+            const isClosed = sidebar.classList.contains('-translate-x-full');
+            if (isClosed) {
+                sidebar.classList.remove('-translate-x-full');
+                backdrop.classList.remove('hidden');
+                // Small delay to allow display:block to apply before changing opacity
+                setTimeout(() => backdrop.classList.remove('opacity-0'), 10);
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                backdrop.classList.add('opacity-0');
+                setTimeout(() => backdrop.classList.add('hidden'), 300);
+            }
+        }
+
+        openBtn.addEventListener('click', toggleSidebar);
+        closeBtn.addEventListener('click', toggleSidebar);
+        backdrop.addEventListener('click', toggleSidebar);
+
+        // --- Image Upload & Preview Logic ---
+        const imageInput = document.getElementById('image-input');
+        const dropZone = document.getElementById('drop-zone');
+        const uploadPrompt = document.getElementById('upload-prompt');
+        const imagePreview = document.getElementById('image-preview');
+        const removeImageBtn = document.getElementById('remove-image');
+
+        function handleImage(file) {
+            if (file && file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    imagePreview.src = e.target.result;
+                    imagePreview.classList.remove('hidden');
+                    uploadPrompt.classList.add('hidden');
+                    removeImageBtn.classList.remove('hidden');
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        imageInput.addEventListener('change', (e) => handleImage(e.target.files[0]));
+        
+        removeImageBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            imageInput.value = '';
+            imagePreview.src = '#';
+            imagePreview.classList.add('hidden');
+            uploadPrompt.classList.remove('hidden');
+            removeImageBtn.classList.add('hidden');
+        });
+
+        // Drag and Drop
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, preventDefaults, false);
+        });
+        function preventDefaults(e) { e.preventDefault(); e.stopPropagation(); }
+        
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, () => dropZone.classList.add('dragover'), false);
+        });
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, () => dropZone.classList.remove('dragover'), false);
+        });
+        
+        dropZone.addEventListener('drop', (e) => {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            if (files.length) {
+                imageInput.files = files;
+                handleImage(files[0]);
+            }
+        });
+
+        // --- Auto-Geolocation & Nominatim Logic ---
+        function getLocation() {
+            const btn = document.getElementById('gps-btn');
+            const icon = btn.querySelector('i');
+            const coordDisplay = document.getElementById('coord-display');
+            
+            // Add spinning animation for UX feedback
+            icon.classList.remove('ph-crosshair');
+            icon.classList.add('ph-spinner-gap', 'animate-spin');
+
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(async (position) => {
+                    const lat = position.coords.latitude;
+                    const lon = position.coords.longitude;
+                    
+                    document.getElementById('lat-input').value = lat;
+                    document.getElementById('lon-input').value = lon;
+                    coordDisplay.textContent = `Lat: ${lat.toFixed(2)}, Lon: ${lon.toFixed(2)} (Auto-detected)`;
+                    coordDisplay.classList.remove('text-danger');
+                    coordDisplay.classList.add('text-primary');
+                    
+                    // Reverse Geocoding using free OpenStreetMap Nominatim API
+                    try {
+                        const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=10`);
+                        const data = await response.json();
+                        
+                        if (data && data.address) {
+                            const district = data.address.state_district || data.address.county || data.address.city || "";
+                            const state = data.address.state || "";
+                            
+                            let locationStr = "";
+                            if (district && state) locationStr = `${district.replace(' District', '')}, ${state}`;
+                            else if (state) locationStr = state;
+                            else if (district) locationStr = district.replace(' District', '');
+                            
+                            if (locationStr) {
+                                document.getElementById('location-input').value = locationStr;
+                            }
+                        }
+                    } catch (error) {
+                        console.error("Reverse geocoding failed:", error);
+                    } finally {
+                        // Restore icon
+                        icon.classList.remove('ph-spinner-gap', 'animate-spin');
+                        icon.classList.add('ph-crosshair');
+                    }
+                }, (error) => {
+                    // Safe UI error handling instead of native alert
+                    coordDisplay.textContent = "Geolocation permission denied or failed.";
+                    coordDisplay.classList.remove('text-muted-foreground', 'text-primary');
+                    coordDisplay.classList.add('text-danger');
+                    
+                    icon.classList.remove('ph-spinner-gap', 'animate-spin');
+                    icon.classList.add('ph-crosshair');
+                });
+            } else {
+                coordDisplay.textContent = "Geolocation is not supported by your browser.";
+                coordDisplay.classList.remove('text-muted-foreground', 'text-primary');
+                coordDisplay.classList.add('text-danger');
+                
+                icon.classList.remove('ph-spinner-gap', 'animate-spin');
+                icon.classList.add('ph-crosshair');
+            }
+        }
+
+        // --- Form Submission & API Integration ---
+        document.getElementById('analyze-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const form = e.target;
+            const submitBtn = document.getElementById('submit-btn');
+            const loadingSpinner = document.getElementById('loading-spinner');
+            const btnText = document.getElementById('btn-text');
+            const resultsSection = document.getElementById('results-section');
+
+            // UI Loading State
+            submitBtn.disabled = true;
+            loadingSpinner.classList.remove('hidden');
+            btnText.textContent = 'Orchestrating AI Agents...';
+            resultsSection.classList.add('hidden');
+
+            const formData = new FormData(form);
+
+            try {
+                // Environment-safe API routing (Localhost fallback for blob/file previews)
+                let apiUrl = '/api/analyze';
+                if (window.location.protocol === 'blob:' || window.location.protocol === 'file:' || window.location.origin === 'null') {
+                    apiUrl = 'http://127.0.0.1:5000/api/analyze';
+                }
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+
+                // 1. Populate KPI Cards
+                document.getElementById('res-disease').textContent = data.detected_disease.replace(/_/g, ' ');
+                document.getElementById('res-confidence').textContent = (data.confidence_score * 100).toFixed(1) + '%';
+                
+                // Risk Badge Styling
+                const riskBadge = document.getElementById('res-risk');
+                riskBadge.textContent = data.overall_risk_level.toUpperCase() + ' RISK';
+                let riskClasses = 'bg-muted text-foreground';
+                const risk = data.overall_risk_level.toLowerCase();
+                if (risk === 'critical') riskClasses = 'bg-danger-soft text-danger';
+                else if (risk === 'high') riskClasses = 'bg-warning-soft text-warning';
+                else if (risk === 'moderate') riskClasses = 'bg-warning-soft text-warning';
+                else if (risk === 'low') riskClasses = 'bg-sage text-primary';
+                riskBadge.className = `inline-flex items-center px-3 py-1 rounded-full text-xs font-bold tracking-normal ${riskClasses}`;
+
+                // Market & Weather
+                document.getElementById('res-economic').textContent = data.economic_decision || 'N/A';
+                document.getElementById('res-roi').textContent = (data.roi_multiplier || 0) + 'x';
+                document.getElementById('res-weather-score').textContent = data.weather_risk_score || 0;
+                document.getElementById('res-weather-mod').textContent = data.weather_modifier || 'Neutral';
+
+                // 2. Populate Action Plan
+                const planList = document.getElementById('res-action-plan');
+                planList.innerHTML = '';
+                if (data.final_farmer_action_plan && Array.isArray(data.final_farmer_action_plan)) {
+                    data.final_farmer_action_plan.forEach(point => {
+                        const cleanPoint = point.replace(/₹/g, 'Rs. ');
+                        const li = document.createElement('li');
+                        li.className = 'flex gap-3 text-sm text-foreground bg-surface border border-border p-3 rounded-lg shadow-sm';
+                        li.innerHTML = `<i class="ph-fill ph-check-circle text-primary mt-0.5 text-lg flex-shrink-0"></i> <span>${cleanPoint}</span>`;
+                        planList.appendChild(li);
+                    });
+                } else {
+                    planList.innerHTML = '<li class="text-muted-foreground text-sm p-3">No actionable steps returned.</li>';
+                }
+
+                // 3. Populate Text Paragraphs
+                document.getElementById('res-clinical').textContent = (data.clinical_advisory_paragraph || 'N/A').replace(/₹/g, 'Rs. ');
+                document.getElementById('res-weather-adv').textContent = data.climate_advisory || 'N/A';
+                document.getElementById('res-latency').textContent = `Processed in ${data.total_latency_ms}ms`;
+
+                // 4. Handle PDF URL
+                const pdfBanner = document.getElementById('pdf-banner');
+                if (data.pdf_report_url) {
+                    pdfBanner.classList.remove('hidden');
+                    document.getElementById('pdf-download-btn').href = data.pdf_report_url;
+                } else {
+                    pdfBanner.classList.add('hidden');
+                }
+
+                // Reveal Results
+                resultsSection.classList.remove('hidden');
+                
+                // Smooth scroll down to results
+                setTimeout(() => {
+                    resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }, 100);
+
+            } catch (error) {
+                console.error("Pipeline Execution Failed:", error);
+                
+                // Show error message securely in the UI instead of alert
+                document.getElementById('res-disease').textContent = "System Error";
+                document.getElementById('res-clinical').textContent = 'Analysis failed: ' + error.message;
+                resultsSection.classList.remove('hidden');
+                
+            } finally {
+                submitBtn.disabled = false;
+                loadingSpinner.classList.add('hidden');
+                btnText.textContent = 'Analyze Crop & Generate Advisory';
+            }
+        });
+    </script>
+{% include 'components/agrisense_behavior.html' %}</body>
+</html>

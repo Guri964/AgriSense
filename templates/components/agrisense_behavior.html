@@ -1,0 +1,94 @@
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+ const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+ const keyboard = event => event.detail === 0;
+ const nav = document.querySelector('.site-links');
+ const navButton = document.querySelector('.site-menu-button');
+ if (nav && navButton) {
+  navButton.addEventListener('click', () => {
+   const open = nav.classList.toggle('is-open');
+   navButton.setAttribute('aria-expanded', String(open));
+  });
+  nav.querySelectorAll('a').forEach(link => link.addEventListener('click', () => {
+   nav.classList.remove('is-open'); navButton.setAttribute('aria-expanded', 'false');
+  }));
+ }
+ // Complete the existing history mobile-menu affordance without changing any route.
+ if (document.querySelector('.history-workspace')) {
+  const aside = document.querySelector('aside');
+  const trigger = document.querySelector('header button');
+  if (aside && trigger) {
+   trigger.setAttribute('aria-expanded','false');
+   trigger.addEventListener('click', () => {
+    const open = aside.classList.contains('hidden');
+    aside.classList.toggle('hidden', !open);
+    aside.classList.toggle('fixed', open);
+    aside.classList.toggle('inset-y-0', open);
+    aside.classList.toggle('left-0', open);
+    trigger.setAttribute('aria-expanded',String(open));
+   });
+  }
+ }
+ const chat = document.getElementById('chat-window');
+ const chatToggle = document.getElementById('chat-toggle');
+ const chatInput = document.getElementById('chat-input');
+ if (chat && chatToggle) {
+  const sync = () => {
+   const open = !chat.classList.contains('hidden');
+   chatToggle.setAttribute('aria-expanded', String(open));
+   if (open) chatInput?.focus();
+  };
+  chatToggle.addEventListener('click', event => {
+   sync();
+   if (!keyboard(event) && !reduced.matches && !chat.classList.contains('hidden')) {
+    chat.getAnimations().forEach(animation => animation.cancel());
+    chat.animate([{opacity:0,transform:'translateY(8px) scale(.97)'},{opacity:1,transform:'translateY(0) scale(1)'}],{duration:180,easing:'cubic-bezier(.23,1,.32,1)'});
+   }
+  });
+  document.getElementById('close-chat')?.addEventListener('click', () => {sync();chatToggle.focus();});
+ }
+ document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape') return;
+  if (chat && chatToggle && !chat.classList.contains('hidden')) {
+   chat.classList.add('hidden');chatToggle.setAttribute('aria-expanded','false');chatToggle.focus();
+  }
+  if (nav && navButton) {nav.classList.remove('is-open');navButton.setAttribute('aria-expanded','false');}
+  const aside=document.querySelector('aside');
+  if (aside && window.matchMedia('(max-width:767px)').matches) {
+   if (document.getElementById('sidebar')) {
+    aside.classList.add('-translate-x-full');
+    document.getElementById('mobile-sidebar-backdrop')?.classList.add('hidden','opacity-0');
+   } else {aside.classList.add('hidden');aside.classList.remove('fixed','inset-y-0','left-0','z-30');document.getElementById('mobile-overlay')?.classList.add('hidden');}
+   document.querySelector('header button')?.setAttribute('aria-expanded','false');
+  }
+ });
+ const sidebar=document.querySelector('aside');
+ if(sidebar){
+  const trigger=document.querySelector('header button');
+  if(trigger){
+   if(!sidebar.id) sidebar.id='agri-navigation';
+   trigger.setAttribute('aria-controls',sidebar.id);
+   trigger.setAttribute('aria-expanded','false');
+   new MutationObserver(()=>{
+    const open=!sidebar.classList.contains('hidden')&&!sidebar.classList.contains('-translate-x-full');
+    trigger.setAttribute('aria-expanded',String(open));
+   }).observe(sidebar,{attributes:true,attributeFilter:['class']});
+  }
+ }
+ const file=document.getElementById('image-input');
+ if(file){
+  const error=document.createElement('p');error.className='text-danger text-sm';error.id='upload-feedback';error.setAttribute('role','status');
+  document.querySelector('.upload-column')?.append(error);
+  file.setAttribute('aria-describedby','upload-feedback');
+  // Explain native image acceptance without introducing an unverified upload-size limit.
+  file.addEventListener('change',()=>{
+   const selected=file.files?.[0];
+   if(selected&&!selected.type.startsWith('image/')){
+    file.setCustomValidity('Choose an image file for your crop assessment.');
+    error.classList.add('is-error');error.textContent='This file is not an image. Choose a crop photo and try again.';
+   }else{error.classList.remove('is-error');file.setCustomValidity('');error.textContent=selected?'Photo selected: '+selected.name:'';}
+  });
+  document.getElementById('remove-image')?.addEventListener('click',()=>{error.textContent='';file.setCustomValidity('');});
+ }
+});
+</script>

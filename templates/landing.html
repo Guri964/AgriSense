@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>AgriSense AI | A clearer perspective on crop health</title>
+<meta name="description" content="Crop disease diagnosis, weather context and practical farm advisories, brought together by AgriSense AI.">
+<meta property="og:title" content="AgriSense AI | Agricultural intelligence">
+<meta property="og:description" content="Bring your crop photo and farm context together for an actionable agricultural advisory.">
+<meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+{% include 'components/agrisense_head.html' %}
+</head>
+<body>
+<a class="skip-link" href="#agri-main">Skip to content</a>
+<nav class="site-nav" id="navbar" aria-label="Main navigation">
+ <div class="site-nav-inner">
+  <a href="#" class="agri-brand"><i data-lucide="sprout" aria-hidden="true"></i>AgriSense<span>AI</span></a>
+  <div class="site-links" id="site-links">
+   <a href="#features">Capabilities</a><a href="#architecture">Our intelligence</a><a href="#analytics">Analytics</a><a href="#how-it-works">How it works</a>
+  </div>
+  <div class="site-auth"><a href="{{ url_for('login') }}">Sign in</a><a class="agri-button" href="{{ url_for('register') }}">Create account <i data-lucide="arrow-up-right" aria-hidden="true"></i></a></div>
+  <button type="button" class="site-menu-button" aria-label="Open navigation" aria-controls="site-links" aria-expanded="false"><i data-lucide="menu" aria-hidden="true"></i></button>
+ </div>
+</nav>
+<main id="agri-main">
+ <section class="landing-hero" aria-labelledby="hero-title">
+  <img class="hero-image" src="{{ url_for('static', filename='agrisense/field.webp') }}" alt="Rows of healthy leafy crops growing in an agricultural field" fetchpriority="high" width="1792" height="1008">
+  <div class="hero-inner">
+   <h1 class="hero-title" id="hero-title">AgriSense AI.<span>A clearer perspective<br>on crop health.</span></h1>
+   <p class="hero-copy">From a leaf in your hand to a plan for your field. Bring crop diagnosis, weather intelligence and practical treatment advice together.</p>
+   <div class="hero-actions"><a class="agri-button" href="{{ url_for('index') }}">Start a crop diagnosis <i data-lucide="arrow-up-right" aria-hidden="true"></i></a><a href="{{ url_for('login') }}">Access your dashboard <i data-lucide="arrow-right" aria-hidden="true"></i></a></div>
+  </div>
+  <span class="field-caption">Intelligence that starts in the field.</span>
+ </section>
+ <div class="capability-band"><div class="capability-band-inner">
+  <span><i data-lucide="scan-line" aria-hidden="true"></i>Crop disease diagnosis</span><span><i data-lucide="cloud-sun" aria-hidden="true"></i>Weather-aware guidance</span><span><i data-lucide="sprout" aria-hidden="true"></i>Practical action plans</span><span><i data-lucide="file-down" aria-hidden="true"></i>Downloadable reports</span>
+ </div></div>
+ <section id="features"><div class="section-inner">
+  <div class="section-heading"><h2>Good decisions begin<br>with a closer look.</h2><p>Your crop’s health is part of a bigger picture. AgriSense brings that context into every assessment.</p></div>
+  <div class="capability-layout">
+   <figure class="capability-photo"><img src="{{ url_for('static', filename='agrisense/field.webp') }}" alt="Detailed view of leafy crops and the soil between planting rows" width="1792" height="1008" loading="lazy"><figcaption>Understand the leaf. Consider the field.</figcaption></figure>
+   <div class="capability-list">
+    <article class="capability-item"><i data-lucide="scan-line" aria-hidden="true"></i><h3>Crop disease detection</h3><p>Upload a crop image to identify detected pathology and review the model’s confidence.</p></article>
+    <article class="capability-item"><i data-lucide="cloud-sun" aria-hidden="true"></i><h3>Weather intelligence</h3><p>Consider local climate risk and weather context alongside your crop assessment.</p></article>
+    <article class="capability-item"><i data-lucide="chart-no-axes-combined" aria-hidden="true"></i><h3>Market &amp; economic context</h3><p>Review economic decisions and treatment ROI alongside the diagnostic result.</p></article>
+    <article class="capability-item"><i data-lucide="clipboard-list" aria-hidden="true"></i><h3>Farmer action plans</h3><p>Receive clear next steps, a clinical summary and a climate advisory in one place.</p></article>
+    <article class="capability-item"><i data-lucide="file-down" aria-hidden="true"></i><h3>PDF advisory reports</h3><p>Download available reports to keep or share your assessment and recommendations.</p></article>
+    <article class="capability-item"><i data-lucide="messages-square" aria-hidden="true"></i><h3>Ask an AI agronomist</h3><p>Ask questions about crop reports and general farming advice through the expert chat.</p></article>
+    <article class="capability-item"><i data-lucide="chart-column" aria-hidden="true"></i><h3>Platform analytics</h3><p>Review disease distribution, risk trends and diagnostic activity across the platform.</p></article>
+    <article class="capability-item"><i data-lucide="history" aria-hidden="true"></i><h3>Your session history</h3><p>Return to previous crop assessments and download available PDF reports.</p></article>
+   </div>
+  </div>
+ </div></section>
+ <section id="how-it-works" class="workflow-section"><div class="section-inner">
+  <div class="section-heading"><h2>From your field<br>to your next step.</h2><p>A simple process, with your crop and its growing conditions at the center.</p></div>
+  <div class="workflow-grid">
+   <article class="workflow-step"><span class="step-index">1</span><h3>Share a crop photo</h3><p>Choose a clear leaf image. Add your crop type, location and any symptoms you’ve noticed.</p></article>
+   <article class="workflow-step"><span class="step-index">2</span><h3>Assess crop health</h3><p>The disease agent analyzes the image and returns a diagnosis with a confidence score.</p></article>
+   <article class="workflow-step"><span class="step-index">3</span><h3>Bring in the context</h3><p>Weather, market and knowledge agents contribute to a fuller assessment of the situation.</p></article>
+   <article class="workflow-step"><span class="step-index">4</span><h3>Review your advisory</h3><p>Read your action plan and download the available report for your farm records.</p></article>
+  </div>
+ </div></section>
+ <section id="architecture" class="agent-section"><div class="section-inner agent-layout">
+  <div><h2>Different perspectives.<br>One useful advisory.</h2><p>Crop health doesn’t exist in isolation. AgriSense’s multi-agent workflow brings disease, weather, knowledge and economic context together in a unified report.</p><a class="agri-button secondary" href="{{ url_for('index') }}">Explore crop diagnostics <i data-lucide="arrow-up-right" aria-hidden="true"></i></a></div>
+  <div class="agent-list">
+   <div class="agent-node"><i data-lucide="scan-line" aria-hidden="true"></i>Disease agent</div><div class="agent-node"><i data-lucide="cloud-rain" aria-hidden="true"></i>Weather agent</div><div class="agent-node"><i data-lucide="trending-up" aria-hidden="true"></i>Market agent</div><div class="agent-node"><i data-lucide="book-open" aria-hidden="true"></i>Knowledge agent</div><div class="agent-node"><i data-lucide="chart-pie" aria-hidden="true"></i>Economic agent</div><div class="agent-node"><i data-lucide="file-text" aria-hidden="true"></i>Report generator</div>
+   <div class="agent-output"><span>Orchestrator → Unified advisory report</span><i data-lucide="file-check" aria-hidden="true"></i></div>
+  </div>
+ </div></section>
+ <section id="analytics" class="analytics-section"><div class="section-inner analytics-layout">
+  <div><h2>Keep the bigger<br>picture in view.</h2><p>Your assessments are more useful when you can return to them. Follow diagnostic activity and keep your farm’s crop history within reach.</p></div>
+  <div><a class="analytics-link" href="{{ url_for('login') }}"><div><h3>Analytics dashboard</h3><p>Disease frequency, risk distribution and agent activity.</p></div><i data-lucide="arrow-up-right" aria-hidden="true"></i></a><a class="analytics-link" href="{{ url_for('login') }}"><div><h3>Diagnostic session history</h3><p>Previous assessments and available downloadable reports.</p></div><i data-lucide="arrow-up-right" aria-hidden="true"></i></a></div>
+ </div></section>
+ <section id="showcase" class="closing-section"><div class="section-inner closing-inner"><div><h2>Your crop deserves a closer look.</h2><p>Start with a photo. Take your next step with more context.</p></div><a class="agri-button" href="{{ url_for('index') }}">Launch AgriSense AI <i data-lucide="arrow-up-right" aria-hidden="true"></i></a></div></section>
+</main>
+<footer class="site-footer"><div class="footer-inner"><div class="footer-top"><div><a href="#" class="agri-brand"><i data-lucide="sprout" aria-hidden="true"></i>AgriSense<span>AI</span></a><p>Agricultural intelligence, from the field to the farmer.</p></div><nav class="footer-links" aria-label="Footer"><a href="{{ url_for('index') }}">Diagnostic portal</a><a href="#analytics">Analytics</a><a href="{{ url_for('login') }}">Sign in</a><a href="{{ url_for('register') }}">Register</a></nav></div><div class="footer-bottom"><p>© 2026 AgriSense AI. All rights reserved.</p><span>Built around your crop. Available on desktop and mobile.</span></div></div></footer>
+<script>lucide.createIcons();</script>
+{% include 'components/agrisense_behavior.html' %}
+</body>
+</html>

@@ -1,0 +1,108 @@
+<!-- Floating Chatbot Widget (Tailwind CSS required) -->
+<div class="fixed bottom-6 right-6 z-50 flex flex-col items-end font-sans" id="chatbot-container">
+<!-- Chat Window (Hidden by default) -->
+<div aria-label="AgriSense Expert conversation" class="hidden w-80 sm:w-96 bg-surface rounded-lg shadow-2xl border border-border overflow-hidden flex flex-col transition-colors duration-300 transform origin-bottom-right mb-4 h-[500px]" id="chat-window" role="region">
+<!-- Header -->
+<div class="bg-primary px-5 py-4 flex justify-between items-center text-primary-foreground">
+<div class="flex items-center gap-2">
+<svg class="w-6 h-6" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+<h3 class="font-bold text-lg">AgriSense Expert</h3>
+</div>
+<button aria-label="Close agronomist chat" class="hover:bg-primary p-1 rounded-full transition-colors" id="close-chat">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+</button>
+</div>
+<!-- Messages Area -->
+<div aria-live="polite" class="flex-1 p-4 overflow-y-auto bg-background flex flex-col gap-3" id="chat-messages" role="log">
+<div class="bg-border text-foreground rounded-lg rounded-tl-sm px-4 py-2 max-w-[85%] self-start text-sm shadow-sm">
+                Hello! I am your AI Agronomist. Ask me any questions about your recent crop report or general farming advice.
+            </div>
+</div>
+<!-- Loading Indicator (Hidden by default) -->
+<div aria-label="Agronomist is responding" class="hidden px-4 pb-2 bg-background" id="chat-loading" role="status">
+<div class="flex space-x-1.5 items-center bg-border rounded-lg rounded-tl-sm px-4 py-2 w-16 shadow-sm">
+<div class="w-2 h-2 bg-border rounded-full loading-dot"></div>
+<div class="w-2 h-2 bg-border rounded-full loading-dot"></div>
+<div class="w-2 h-2 bg-border rounded-full loading-dot"></div>
+</div>
+</div>
+<!-- Input Area -->
+<div class="p-3 bg-surface border-t border-border flex items-center gap-2">
+<input aria-label="Message to the agronomist" autocomplete="off" class="flex-1 bg-muted border-transparent focus:bg-surface focus:border-primary focus:ring-2 focus:ring-primary text-sm rounded-full px-4 py-2.5 transition-colors outline-none" enterkeyhint="send" id="chat-input" placeholder="Ask about your crops..." type="text"/>
+<button aria-label="Send message" class="bg-primary hover:bg-primary text-primary-foreground p-2.5 rounded-full transition-colors shadow-md flex-shrink-0 disabled:opacity-50" id="send-chat">
+<svg class="w-4 h-4 transform rotate-45 -mt-0.5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+</button>
+</div>
+</div>
+<!-- Floating Toggle Button -->
+<button aria-controls="chat-window" aria-expanded="false" aria-label="Open agronomist chat" class="bg-primary hover:bg-primary text-primary-foreground w-14 h-14 rounded-full shadow-2xl flex items-center justify-center transition-transform transform hover:scale-105 active:scale-95" id="chat-toggle">
+<svg class="w-7 h-7" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+</button>
+</div>
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        const chatToggle = document.getElementById('chat-toggle');
+        const chatWindow = document.getElementById('chat-window');
+        const closeChat = document.getElementById('close-chat');
+        const chatInput = document.getElementById('chat-input');
+        const sendBtn = document.getElementById('send-chat');
+        const messagesDiv = document.getElementById('chat-messages');
+        const loadingIndicator = document.getElementById('chat-loading');
+
+        // Toggle Chat
+        const toggleChat = () => chatWindow.classList.toggle('hidden');
+        chatToggle.addEventListener('click', toggleChat);
+        closeChat.addEventListener('click', toggleChat);
+
+        // Append Message
+        const appendMessage = (text, isUser) => {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `text-sm px-4 py-2 shadow-sm max-w-[85%] ${
+                isUser 
+                ? 'bg-primary text-primary-foreground self-end rounded-lg rounded-tr-sm' 
+                : 'bg-border text-foreground self-start rounded-lg rounded-tl-sm'
+            }`;
+            msgDiv.textContent = text;
+            messagesDiv.appendChild(msgDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        };
+
+        // Send Message
+        const sendMessage = async () => {
+            const text = chatInput.value.trim();
+            if (!text) return;
+
+            // UI Updates
+            appendMessage(text, true);
+            chatInput.value = '';
+            chatInput.disabled = true;
+            sendBtn.disabled = true;
+            loadingIndicator.classList.remove('hidden');
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+
+            try {
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: text })
+                });
+                
+                const data = await response.json();
+                appendMessage(data.reply || "Error: No reply from server.", false);
+            } catch (error) {
+                appendMessage("Network error. Please try again.", false);
+            } finally {
+                loadingIndicator.classList.add('hidden');
+                chatInput.disabled = false;
+                sendBtn.disabled = false;
+                chatInput.focus();
+                messagesDiv.scrollTop = messagesDiv.scrollHeight;
+            }
+        };
+
+        sendBtn.addEventListener('click', sendMessage);
+        chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+    });
+</script>

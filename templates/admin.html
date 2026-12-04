@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Analytics Dashboard - AgriSense AI</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/@phosphor-icons/web"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+{% include 'components/agrisense_head.html' %}<meta content="Review crop disease, risk and diagnostic activity analytics." name="description"/><meta content="Analytics Dashboard - AgriSense AI" property="og:title"/><meta content="Review crop disease, risk and diagnostic activity analytics." property="og:description"/><meta content="website" property="og:type"/><meta content="summary_large_image" name="twitter:card"/></head>
+<body class="bg-background flex h-screen overflow-hidden agri-app"><a class="skip-link" href="#agri-main">Skip to content</a>
+<!-- Sidebar -->
+<aside aria-label="Main navigation" class="w-64 bg-surface border-r border-border hidden md:flex flex-col agri-sidebar">
+<div class="h-16 flex items-center px-6 border-b border-border">
+<i class="ph-fill ph-leaf text-primary text-2xl mr-2"></i>
+<span class="text-xl font-bold text-foreground tracking-normal">AgriSense<span class="text-primary">AI</span></span>
+</div>
+<nav class="flex-1 px-4 py-6 space-y-2">
+<a class="flex items-center gap-3 px-3 py-2.5 text-muted-foreground hover:bg-background hover:text-primary rounded-lg transition-colors font-medium" href="/">
+<i class="ph ph-scan text-lg"></i> Diagnostic Portal
+            </a>
+<a class="flex items-center gap-3 px-3 py-2.5 text-muted-foreground hover:bg-background hover:text-primary rounded-lg transition-colors font-medium" href="/history">
+<i class="ph ph-clock-counter-clockwise text-lg"></i> Session History
+            </a>
+<a class="flex items-center gap-3 px-3 py-2.5 bg-sage text-primary rounded-lg transition-colors font-medium" href="/admin">
+<i class="ph ph-chart-line-up text-lg"></i> Analytics Dashboard
+            </a>
+</nav>
+<div class="p-4 border-t border-border">
+<a class="flex items-center gap-3 px-3 py-2.5 text-muted-foreground hover:bg-danger-soft hover:text-danger rounded-lg transition-colors font-medium" href="/logout">
+<i class="ph ph-sign-out text-lg"></i> Sign Out
+            </a>
+</div>
+</aside>
+<!-- Main Content -->
+<div class="flex-1 flex flex-col h-screen overflow-hidden">
+<!-- Top Header -->
+<header class="h-16 bg-surface border-b border-border flex items-center justify-between px-4 sm:px-6 z-10 shadow-sm agri-topbar">
+<div class="flex items-center gap-3">
+<button aria-label="Open navigation" class="md:hidden text-muted-foreground hover:text-foreground focus:outline-none" id="mobile-menu-btn">
+<i class="ph ph-list text-2xl"></i>
+</button>
+<h1 class="text-xl font-semibold text-foreground">Platform Analytics</h1>
+</div>
+<div class="flex items-center gap-4">
+<div class="w-9 h-9 rounded-full bg-sage text-primary flex items-center justify-center font-bold border border-primary">
+                    {{ user.username[0] | upper if user and user.username else 'A' }}
+                </div>
+</div>
+</header>
+<!-- Dashboard Content -->
+<main class="flex-1 overflow-y-auto p-4 sm:p-6 bg-background agri-main" id="agri-main"><div class="page-intro"><div><h1>Your farm intelligence, together.</h1><p>Understand diagnostic activity, crop risks and the work behind every advisory.</p></div><a class="agri-button secondary" href="/">New assessment <i class="ph ph-arrow-up-right"></i></a></div><p class="analytics-status" id="analytics-status" role="status">Loading platform activity…</p>
+<!-- Quick Stats Cards -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6 stats-strip">
+<!-- Total Scans -->
+<div class="bg-surface rounded-lg shadow-sm border border-border p-5">
+<div class="flex justify-between items-start">
+<div>
+<p class="text-sm font-medium text-muted-foreground mb-1">Total AI Scans</p>
+<h3 class="text-2xl font-bold text-foreground" id="stat-total-scans">--</h3>
+</div>
+<div class="w-10 h-10 rounded-full bg-info-soft flex items-center justify-center text-info">
+<i class="ph ph-scan text-xl"></i>
+</div>
+</div>
+</div>
+<!-- Total Reports -->
+<div class="bg-surface rounded-lg shadow-sm border border-border p-5">
+<div class="flex justify-between items-start">
+<div>
+<p class="text-sm font-medium text-muted-foreground mb-1">Reports Generated</p>
+<h3 class="text-2xl font-bold text-foreground" id="stat-reports">--</h3>
+</div>
+<div class="w-10 h-10 rounded-full bg-info-soft flex items-center justify-center text-info">
+<i class="ph ph-file-pdf text-xl"></i>
+</div>
+</div>
+</div>
+<!-- Active Farmers/Users -->
+<div class="bg-surface rounded-lg shadow-sm border border-border p-5">
+<div class="flex justify-between items-start">
+<div>
+<p class="text-sm font-medium text-muted-foreground mb-1">Total Farmers</p>
+<h3 class="text-2xl font-bold text-foreground" id="stat-users">--</h3>
+</div>
+<div class="w-10 h-10 rounded-full bg-sage flex items-center justify-center text-primary">
+<i class="ph ph-users text-xl"></i>
+</div>
+</div>
+</div>
+<!-- Critical Alerts -->
+<div class="bg-surface rounded-lg shadow-sm border border-border p-5">
+<div class="flex justify-between items-start">
+<div>
+<p class="text-sm font-medium text-muted-foreground mb-1">Critical Alerts</p>
+<h3 class="text-2xl font-bold text-foreground" id="stat-critical-alerts">--</h3>
+</div>
+<div class="w-10 h-10 rounded-full bg-danger-soft flex items-center justify-center text-danger">
+<i class="ph ph-warning-circle text-xl"></i>
+</div>
+</div>
+</div>
+</div>
+<!-- Charts Section 1: Disease & Risk -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6 analytics-grid">
+<!-- Disease Distribution Chart -->
+<div class="bg-surface rounded-lg shadow-sm border border-border p-5">
+<h2 class="text-lg font-semibold text-foreground mb-4">Detected Disease Frequency</h2>
+<div class="relative h-64 w-full">
+<canvas aria-label="Detected disease frequency" id="diseaseChart" role="img"></canvas>
+</div>
+</div>
+<!-- Risk Level Distribution -->
+<div class="bg-surface rounded-lg shadow-sm border border-border p-5">
+<h2 class="text-lg font-semibold text-foreground mb-4">Platform Risk Distribution</h2>
+<div class="relative h-64 w-full flex justify-center">
+<canvas aria-label="Platform risk distribution" id="riskChart" role="img"></canvas>
+</div>
+</div>
+</div>
+<!-- Charts Section 2: Trends & Agents -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6 analytics-grid">
+<!-- Weekly/Monthly Trends -->
+<div class="bg-surface rounded-lg shadow-sm border border-border p-5">
+<h2 class="text-lg font-semibold text-foreground mb-4">Query Volume (Past 7 Days)</h2>
+<div class="relative h-64 w-full">
+<canvas aria-label="Query volume in the past seven days" id="trendChart" role="img"></canvas>
+</div>
+</div>
+<!-- Agent Execution Frequency -->
+<div class="bg-surface rounded-lg shadow-sm border border-border p-5">
+<h2 class="text-lg font-semibold text-foreground mb-4">Agent Execution Frequency</h2>
+<div class="relative h-64 w-full">
+<canvas aria-label="Agent execution frequency" id="agentChart" role="img"></canvas>
+</div>
+</div>
+</div>
+<!-- Recent Activity Table -->
+<div class="bg-surface rounded-lg shadow-sm border border-border mb-6 overflow-hidden">
+<div class="px-5 py-4 border-b border-border">
+<h2 class="text-lg font-semibold text-foreground">Recent Platform Activity</h2>
+</div>
+<div class="overflow-x-auto custom-scrollbar">
+<table aria-label="Recent platform activity" class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-background text-muted-foreground text-xs uppercase tracking-normal">
+<th class="px-5 py-3 font-medium" scope="col">Session ID</th>
+<th class="px-5 py-3 font-medium" scope="col">Farmer / Location</th>
+<th class="px-5 py-3 font-medium" scope="col">Detected Pathology</th>
+<th class="px-5 py-3 font-medium" scope="col">Risk Level</th>
+<th class="px-5 py-3 font-medium" scope="col">Date</th>
+</tr>
+</thead>
+<tbody class="text-sm text-foreground divide-y divide-border" id="activity-table-body">
+<!-- Populated via JS -->
+</tbody>
+</table>
+</div>
+<!-- Empty state fallback -->
+<div class="hidden py-8 text-center text-muted-foreground" id="empty-activity">
+                    No recent activity found.
+                </div>
+</div>
+</main>
+</div>
+<!-- Mobile Sidebar Overlay -->
+<div class="fixed inset-0 bg-foreground bg-opacity-50 z-20 hidden md:hidden" id="mobile-overlay"></div>
+<script>
+        // Mobile Sidebar Logic
+        const mobileBtn = document.getElementById('mobile-menu-btn');
+        const sidebar = document.querySelector('aside');
+        const overlay = document.getElementById('mobile-overlay');
+
+        mobileBtn.addEventListener('click', () => {
+            sidebar.classList.remove('hidden');
+            sidebar.classList.add('fixed', 'inset-y-0', 'left-0', 'z-30');
+            overlay.classList.remove('hidden');
+        });
+
+        overlay.addEventListener('click', () => {
+            sidebar.classList.add('hidden');
+            sidebar.classList.remove('fixed', 'inset-y-0', 'left-0', 'z-30');
+            overlay.classList.remove('hidden');
+        });
+
+        // Initialize Charts and Dashboard
+        document.addEventListener("DOMContentLoaded", async () => {
+            try {
+                let apiUrl = '/api/analytics/stats';
+                if (window.location.protocol === 'blob:' || window.location.protocol === 'file:' || window.location.origin === 'null') {
+                    apiUrl = 'http://127.0.0.1:5000/api/analytics/stats';
+                }
+
+                // Fetch real data
+                const response = await fetch(apiUrl);
+                let data = await response.json();
+
+                // Empty records remain empty; never substitute invented farm activity.
+                data.disease_distribution ||= {};
+                data.risk_distribution ||= {};
+                data.agent_frequency ||= {};
+                document.getElementById('analytics-status').textContent = data.total_scans ? 'Platform activity loaded.' : 'No diagnostic activity yet. Start an assessment to see your farm intelligence here.';
+
+                // Populate Quick Stats
+                document.getElementById('stat-total-scans').textContent = data.total_scans || 0;
+                document.getElementById('stat-reports').textContent = data.total_reports || data.total_scans || 0;
+                document.getElementById('stat-users').textContent = data.total_users || 0;
+                document.getElementById('stat-critical-alerts').textContent = data.critical_alerts || 0;
+
+                // Populate Recent Activity Table
+                const tbody = document.getElementById('activity-table-body');
+                const emptyState = document.getElementById('empty-activity');
+                
+                if (data.recent_activity && data.recent_activity.length > 0) {
+                    tbody.innerHTML = '';
+                    data.recent_activity.forEach(activity => {
+                        const riskClass = 
+                            activity.risk === 'Critical' ? 'bg-danger-soft text-danger' :
+                            activity.risk === 'High' ? 'bg-warning-soft text-warning' :
+                            activity.risk === 'Moderate' ? 'bg-warning-soft text-warning' :
+                            'bg-sage text-primary';
+
+                        const tr = document.createElement('tr');
+                        tr.className = "hover:bg-background transition-colors";
+                        tr.innerHTML = `
+                            <td class="px-5 py-3 whitespace-nowrap text-muted-foreground">#${activity.id}</td>
+                            <td class="px-5 py-3">
+                                <div class="font-medium text-foreground">${activity.user}</div>
+                                <div class="text-xs text-muted-foreground">${activity.location}</div>
+                            </td>
+                            <td class="px-5 py-3 whitespace-nowrap text-foreground font-medium">${activity.pathology.replace(/___/g, ' - ').replace(/_/g, ' ')}</td>
+                            <td class="px-5 py-3 whitespace-nowrap">
+                                <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${riskClass}">${activity.risk}</span>
+                            </td>
+                            <td class="px-5 py-3 whitespace-nowrap text-muted-foreground text-sm">${activity.date}</td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                } else {
+                    emptyState.classList.remove('hidden');
+                }
+
+                // Common Chart Options
+                const commonOptions = { responsive: true, maintainAspectRatio: false, animation: false };
+                const tone = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+                // 1. Disease Bar Chart
+                new Chart(document.getElementById('diseaseChart').getContext('2d'), {
+                    type: 'bar',
+                    data: {
+                        labels: Object.keys(data.disease_distribution).map(l => l.replace(/___/g, '\n').replace(/_/g, ' ')),
+                        datasets: [{
+                            label: 'Scans',
+                            data: Object.values(data.disease_distribution),
+                            backgroundColor: tone('--info'),
+                            borderRadius: 4
+                        }]
+                    },
+                    options: { ...commonOptions, plugins: { legend: { display: false } } }
+                });
+
+                // 2. Risk Pie Chart
+                new Chart(document.getElementById('riskChart').getContext('2d'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: Object.keys(data.risk_distribution),
+                        datasets: [{
+                            data: Object.values(data.risk_distribution),
+                            backgroundColor: [tone('--danger'), tone('--warning'), tone('--harvest'), tone('--primary')],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: { ...commonOptions, plugins: { legend: { position: 'bottom' } }, cutout: '65%' }
+                });
+
+                // 3. Trends Line Chart (Query Volume)
+                const trendData = data.query_volume_trend || { labels: [], values: [] };
+                new Chart(document.getElementById('trendChart').getContext('2d'), {
+                    type: 'line',
+                    data: {
+                        labels: trendData.labels,
+                        datasets: [{
+                            label: 'Scans Initiated',
+                            data: trendData.values,
+                            borderColor: tone('--primary'),
+                            backgroundColor: tone('--sage'),
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0.3,
+                            pointBackgroundColor: tone('--primary')
+                        }]
+                    },
+                    options: { ...commonOptions, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+                });
+
+                // 4. Agent Execution Bar Chart
+                new Chart(document.getElementById('agentChart').getContext('2d'), {
+                    type: 'bar',
+                    data: {
+                        labels: Object.keys(data.agent_frequency).map(l => l.toUpperCase() + ' AGENT'),
+                        datasets: [{
+                            label: 'Executions',
+                            data: Object.values(data.agent_frequency),
+                            backgroundColor: tone('--harvest'),
+                            borderRadius: 4
+                        }]
+                    },
+                    options: { ...commonOptions, indexAxis: 'y', plugins: { legend: { display: false } } }
+                });
+
+            } catch (error) {
+                console.error("Failed to load analytics data:", error);
+                document.getElementById("analytics-status").textContent = "Analytics could not be loaded. Refresh the page to try again.";
+            }
+        });
+    </script>
+{% include 'components/agrisense_behavior.html' %}</body>
+</html>

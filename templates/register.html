@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Register - AgriSense AI</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+{% include 'components/agrisense_head.html' %}<meta content="Create your AgriSense farm account." name="description"/><meta content="Register - AgriSense AI" property="og:title"/><meta content="Create your AgriSense farm account." property="og:description"/><meta content="website" property="og:type"/><meta content="summary_large_image" name="twitter:card"/></head>
+<body class="bg-background flex items-center justify-center min-h-screen p-4 agri-auth"><a class="skip-link" href="#agri-main">Skip to content</a>
+<div class="auth-layout" id="agri-main">
+<div class="auth-landscape"><a class="agri-brand" href="/"><i class="ph-fill ph-leaf"></i> AgriSense<span>AI</span></a><div class="auth-story"><h1>Rooted in farming.<br/>Informed by intelligence.</h1><p>Bring a clearer perspective to your crop’s health.</p></div><span class="photo-caption">From the field. For the farmer.</span></div>
+<div class="auth-content"><h2>Create your farm account</h2><p class="auth-description">Your next growing season starts here.</p>
+            {% if error %}
+            <div class="bg-danger-soft border-l-4 border-danger text-danger p-3 mb-6 rounded text-sm font-medium form-error" role="alert">
+                {{ error }}
+            </div>
+            {% endif %}
+
+            <form action="/register" class="space-y-4" method="POST">
+<div>
+<label class="block text-sm font-medium text-foreground mb-1" for="agri-username">Full Name / Farm Name</label>
+<input autocomplete="name" class="w-full bg-background border border-border rounded-lg px-4 py-2.5 text-sm focus:ring-2 focus:ring-primary outline-none" id="agri-username" name="username" required="" type="text"/>
+</div>
+<div>
+<label class="block text-sm font-medium text-foreground mb-1" for="agri-email">Email Address</label>
+<input autocapitalize="none" autocomplete="email" class="w-full bg-background border border-border rounded-lg px-4 py-2.5 text-sm focus:ring-2 focus:ring-primary outline-none" id="agri-email" name="email" required="" spellcheck="false" type="email"/>
+</div>
+<div>
+<label class="block text-sm font-medium text-foreground mb-1" for="agri-location">Location (District, State)</label>
+<input autocomplete="off" class="w-full bg-background border border-border rounded-lg px-4 py-2.5 text-sm focus:ring-2 focus:ring-primary outline-none" id="agri-location" name="location" placeholder="e.g. Rewari, Haryana" required="" type="text"/>
+</div>
+<div>
+<label class="block text-sm font-medium text-foreground mb-1" for="agri-password">Password</label>
+<input autocomplete="new-password" class="w-full bg-background border border-border rounded-lg px-4 py-2.5 text-sm focus:ring-2 focus:ring-primary outline-none" id="agri-password" name="password" required="" type="password"/>
+</div>
+<button class="agri-button auth-submit" type="submit">
+                    Register
+                </button>
+</form>
+<p class="mt-6 text-center text-sm text-muted-foreground">
+                Already registered? <a class="text-primary font-semibold hover:underline" href="/login">Sign in</a>
+</p>
+</div>
+</div>
+{% include 'components/agrisense_behavior.html' %}</body>
+</html>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Session History - AgriSense AI</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+{% include 'components/agrisense_head.html' %}<meta content="Review your crop assessments and download available reports." name="description"/><meta content="Session History - AgriSense AI" property="og:title"/><meta content="Review your crop assessments and download available reports." property="og:description"/><meta content="website" property="og:type"/><meta content="summary_large_image" name="twitter:card"/></head>
+<body class="bg-background text-foreground h-screen flex overflow-hidden agri-app"><a class="skip-link" href="#agri-main">Skip to content</a>
+<!-- Sidebar -->
+<aside aria-label="Main navigation" class="w-64 bg-surface border-r border-border hidden md:flex flex-col z-20 agri-sidebar">
+<div class="h-16 flex items-center px-6 border-b border-border">
+<i class="ph-fill ph-leaf text-primary text-2xl mr-2"></i>
+<h1 class="text-xl font-bold text-foreground tracking-normal">AgriSense<span class="text-primary">AI</span></h1>
+</div>
+<nav class="flex-1 p-4 space-y-1 overflow-y-auto">
+<a class="flex items-center gap-3 px-3 py-2.5 text-muted-foreground hover:bg-background hover:text-foreground rounded-lg font-medium transition-colors" href="/">
+<i class="ph ph-scan text-xl"></i> Diagnostic Portal
+            </a>
+<a class="flex items-center gap-3 px-3 py-2.5 text-muted-foreground hover:bg-background hover:text-foreground rounded-lg font-medium transition-colors" href="/admin">
+<i class="ph ph-squares-four text-xl"></i> Analytics Dashboard
+            </a>
+<a class="flex items-center gap-3 px-3 py-2.5 bg-sage text-primary rounded-lg font-medium transition-colors" href="/history">
+<i class="ph ph-folder text-xl"></i> Session History
+            </a>
+</nav>
+</aside>
+<!-- Main Content -->
+<div class="flex-1 flex flex-col h-full overflow-hidden relative">
+<!-- Header -->
+<header class="h-16 bg-surface border-b border-border flex items-center justify-between px-4 sm:px-6 z-10 shrink-0 agri-topbar">
+<div class="flex items-center gap-4">
+<button aria-label="Open navigation" class="md:hidden text-muted-foreground hover:text-foreground"><i class="ph ph-list text-2xl"></i></button>
+<h2 class="text-lg font-semibold text-foreground">Past Diagnostics</h2>
+</div>
+<div class="flex items-center gap-4">
+<div class="text-sm text-muted-foreground hidden sm:block">
+                    Welcome, <strong>{{ user.username }}</strong>
+</div>
+<a class="text-muted-foreground hover:text-danger transition-colors" href="/logout" title="Logout">
+<i class="ph ph-sign-out text-xl"></i>
+</a>
+</div>
+</header>
+<!-- Scrollable Area -->
+<main class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 agri-main" id="agri-main">
+<div class="max-w-6xl mx-auto history-workspace">
+<div class="mb-6 flex items-center justify-between">
+<div>
+<h1 class="text-2xl font-bold text-foreground">Your crop story, on record.</h1>
+<p class="text-muted-foreground text-sm mt-1">Review your past crop assessments and download PDF reports.</p>
+</div>
+<a class="agri-button secondary" href="/">New assessment <i class="ph ph-arrow-up-right"></i></a></div>
+<!-- History Table Card -->
+<div class="bg-surface rounded-lg border border-border shadow-sm overflow-hidden">
+<div class="overflow-x-auto">
+<table aria-label="Diagnostic session records" class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-background border-b border-border text-xs uppercase tracking-normal text-muted-foreground">
+<th class="px-6 py-4 font-semibold" scope="col">Date</th>
+<th class="px-6 py-4 font-semibold" scope="col">Crop</th>
+<th class="px-6 py-4 font-semibold" scope="col">Detected Pathology</th>
+<th class="px-6 py-4 font-semibold" scope="col">Risk Level</th>
+<th class="px-6 py-4 font-semibold text-right" scope="col">Report</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-border text-sm">
+                                {% if sessions %}
+                                    {% for s in sessions %}
+                                    <tr class="hover:bg-background transition-colors">
+<td class="px-6 py-4 text-muted-foreground">{{ s.date }}</td>
+<td class="px-6 py-4 font-medium text-foreground">{{ s.crop_type }}</td>
+<td class="px-6 py-4 text-foreground">{{ s.disease }}</td>
+<td class="px-6 py-4">
+                                            {% set risk = s.risk_level | lower %}
+                                            {% if risk == 'critical' %}
+                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-danger-soft text-danger">Critical</span>
+                                            {% elif risk == 'high' %}
+                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-warning-soft text-warning">High</span>
+                                            {% elif risk == 'moderate' %}
+                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-warning-soft text-warning">Moderate</span>
+                                            {% else %}
+                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sage text-primary">Low</span>
+                                            {% endif %}
+                                        </td>
+<td class="px-6 py-4 text-right">
+                                            {% if s.has_pdf %}
+                                                <a class="text-info hover:text-info hover:underline inline-flex items-center gap-1 font-medium" href="/report/download/{{ s.id }}" rel="noopener noreferrer" target="_blank">
+<i class="ph-bold ph-download-simple"></i> PDF
+                                                </a>
+                                            {% else %}
+                                                <span class="text-muted-foreground italic">Unavailable</span>
+                                            {% endif %}
+                                        </td>
+</tr>
+                                    {% endfor %}
+                                {% else %}
+                                    <tr>
+<td class="px-6 py-12 text-center text-muted-foreground" colspan="5">
+<i class="ph ph-folder-open text-4xl mb-2 text-muted-foreground"></i>
+<p>No diagnostic sessions found.</p>
+<a class="text-primary hover:underline mt-2 inline-block" href="/">Run your first diagnosis</a>
+</td>
+</tr>
+                                {% endif %}
+                            </tbody>
+</table>
+</div>
+</div>
+</div>
+</main>
+</div>
+<!-- Include Chatbot Widget -->
+    {% include 'chatbot.html' %}
+
+{% include 'components/agrisense_behavior.html' %}</body>
+</html>

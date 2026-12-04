@@ -1,0 +1,36 @@
+<!-- templates/sidebar.html -->
+<aside aria-label="Main navigation" id="sidebar" class="agri-sidebar fixed md:static inset-y-0 left-0 w-64 bg-white border-r border-gray-100 flex flex-col z-50 transform -translate-x-full md:translate-x-0 transition-transform duration-300 ease-in-out shrink-0 shadow-sm">
+    <div class="h-16 flex items-center justify-between px-6 border-b border-gray-100 shrink-0">
+        <div class="flex items-center">
+            <i class="ph-fill ph-leaf text-green-600 text-2xl mr-2 shadow-sm rounded-full bg-green-50 p-1"></i>
+            <h1 class="text-xl font-bold text-gray-900 tracking-tight">AgriSense<span class="text-green-600">AI</span></h1>
+        </div>
+        <button id="close-sidebar" class="md:hidden text-gray-400 hover:text-gray-800 focus:outline-none transition-colors">
+            <i class="ph ph-x text-xl"></i>
+        </button>
+    </div>
+    
+    <nav class="flex-1 p-4 space-y-1.5 overflow-y-auto">
+        {% set nav_items = [
+            {'name': 'Diagnostic Portal', 'url': '/', 'icon': 'ph-scan'},
+            {'name': 'Session History', 'url': '/history', 'icon': 'ph-clock-counter-clockwise'},
+            {'name': 'Analytics Dashboard', 'url': '/admin', 'icon': 'ph-chart-line-up', 'admin_only': true},
+            {'name': 'Profile', 'url': '/profile', 'icon': 'ph-user-circle'}
+        ] %}
+        
+        {% for item in nav_items %}
+            {% if not item.admin_only or (user and user.email == 'admin@agrisense.com') %}
+            <a href="{{ item.url }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition-all duration-200 
+                {{ 'bg-green-50 text-green-700 shadow-sm border border-green-100' if request.path == item.url else 'text-gray-500 hover:bg-gray-50 hover:text-gray-900 border border-transparent' }}">
+                <i class="ph {{ item.icon }} text-xl {{ 'text-green-600' if request.path == item.url else 'text-gray-400' }}"></i> 
+                {{ item.name }}
+            </a>
+            {% endif %}
+        {% endfor %}
+    </nav>
+    
+    <div class="p-4 border-t border-gray-100">
+        <a href="/logout" class="flex items-center gap-3 px-3 py-2.5 text-gray-500 hover:bg-red-50 hover:text-red-600 rounded-xl transition-colors font-medium border border-transparent hover:border-red-100">
+            <i class="ph ph-sign-out text-xl"></i> Sign Out
+        </a>
+    </div>
